@@ -113,8 +113,12 @@ def validate_row(row, schema):
         or abs(float(row["wilson_high"]) - expected_high) > WILSON_TOL
     ):
         raise ValueError("Wilson interval does not match the 95% Wilson score bounds")
-    if Decimal(row["pass_rate"]) + Decimal(row["false_success_rate"]) > Decimal("1") + RATE_TOL:
-        raise ValueError("pass_rate + false_success_rate cannot exceed 1")
+    false_count = round(float(row["false_success_rate"]) * int(row["tasks_total"]))
+    expected_false_rate = Decimal(false_count) / Decimal(row["tasks_total"])
+    if abs(Decimal(row["false_success_rate"]) - expected_false_rate) > RATE_TOL:
+        raise ValueError("false_success_rate must equal an integer count divided by tasks_total")
+    if int(row["tasks_passed"]) + false_count > int(row["tasks_total"]):
+        raise ValueError("tasks_passed + false_success_count cannot exceed tasks_total")
 
 
 def validate_csv(path, schema):

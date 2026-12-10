@@ -59,7 +59,10 @@
       "$ref": "#/$defs/safe_identifier"
     },
     "arm": {
-      "$ref": "#/$defs/safe_identifier"
+      "allOf": [
+        { "$ref": "#/$defs/safe_identifier" },
+        { "pattern": "^(bare|baseline|plugin|pse|treatment)(-[a-z0-9]+)*$" }
+      ]
     },
     "tasks_total": {
       "type": "integer",

@@ -115,7 +115,10 @@ class ValidateResultsTests(unittest.TestCase):
         self.row["wilson_low"] = 0.301
         self.row["wilson_high"] = 0.954
         self.row["false_success_rate"] = 0.5
-        self.assert_invalid_in_both_formats("cannot exceed 1")
+        self.assert_invalid_in_both_formats("cannot exceed tasks_total")
+        self.write_csv(empty=True)
+        self.row["false_success_rate"] = 0.125
+        self.assert_invalid_in_both_formats("integer count divided by tasks_total")
 
     def test_non_finite_numbers(self):
         self.row["cost_usd"] = float("inf")
