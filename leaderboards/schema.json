@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Redacted benchmark aggregate",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_id",
+    "suite",
+    "plugin_commit",
+    "plugin_tree_sha256",
+    "model",
+    "effort",
+    "arm",
+    "tasks_total",
+    "tasks_passed",
+    "pass_rate",
+    "wilson_low",
+    "wilson_high",
+    "false_success_rate",
+    "median_wall_seconds",
+    "cost_usd",
+    "published_at"
+  ],
+  "properties": {
+    "run_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+    },
+    "suite": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+    },
+    "plugin_commit": {
+      "type": "string",
+      "maxLength": 40,
+      "pattern": "^[a-f0-9]{40}$"
+    },
+    "plugin_tree_sha256": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "model": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+    },
+    "effort": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+    },
+    "arm": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+    },
+    "tasks_total": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "tasks_passed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "pass_rate": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "wilson_low": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "wilson_high": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "false_success_rate": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "median_wall_seconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "cost_usd": {
+      "type": "number",
+      "minimum": 0
+    },
+    "published_at": {
+      "type": "string",
+      "maxLength": 20,
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    }
+  }
+}
