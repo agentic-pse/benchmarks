@@ -90,11 +90,32 @@ class ValidateResultsTests(unittest.TestCase):
 
     def test_path_repo_and_token_leaks(self):
         for value in ("/" + "home/example/work", "C:" + "\\Users\\example",
-                      "agentic-pse" + "/internal-example", "ghp_example"):
+                      "agentic-pse" + "/internal-example", "ghp_example", "example-model\n"):
             with self.subTest(value=value):
                 self.write_csv(empty=True)
                 self.row["model"] = value
                 self.assert_invalid_in_both_formats("invalid or sensitive string")
+
+    def test_unapproved_suite_name_rejected(self):
+        self.row["suite"] = "internal-private-suite"
+        self.assert_invalid_in_both_formats("invalid or sensitive string")
+
+    def test_contradictory_metrics_rejected(self):
+        self.row["tasks_passed"] = 4
+        self.row["pass_rate"] = 0.5
+        self.row["wilson_low"] = 0.5
+        self.row["wilson_high"] = 0.5
+        self.assert_invalid_in_both_formats("pass_rate does not match")
+
+    def test_wilson_bounds_and_false_success_sum_rejected(self):
+        self.row["wilson_low"] = 0.74
+        self.row["wilson_high"] = 0.76
+        self.assert_invalid_in_both_formats("95% Wilson score bounds")
+        self.write_csv(empty=True)
+        self.row["wilson_low"] = 0.301
+        self.row["wilson_high"] = 0.954
+        self.row["false_success_rate"] = 0.5
+        self.assert_invalid_in_both_formats("cannot exceed 1")
 
     def test_non_finite_numbers(self):
         self.row["cost_usd"] = float("inf")

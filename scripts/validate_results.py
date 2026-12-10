@@ -4,17 +4,48 @@ import csv
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 import json
+import math
 from pathlib import Path
 import re
 import sys
 
 LEADERBOARDS = Path(__file__).resolve().parents[1] / "leaderboards"
+WILSON_Z = 1.959963984540054
+RATE_TOL = Decimal("0.001")
+WILSON_TOL = 0.002
 
 # Identifier patterns in the schema also exclude paths, URLs and multiline text.
 SECRET = re.compile(
     r"(?:gh[pousr]_|github_pat_|sk[-_]|xox[baprs]-|AKIA[0-9A-Z]{16})",
     re.IGNORECASE,
 )
+
+
+def resolve_property(prop, schema):
+    defs = schema.get("$defs", {})
+    if "$ref" in prop:
+        ref_name = prop["$ref"].rsplit("/", 1)[-1]
+        base = dict(defs[ref_name])
+        base.update({k: v for k, v in prop.items() if k != "$ref"})
+        return base, [base["pattern"]] if "pattern" in base else []
+    if "allOf" in prop:
+        merged = {}
+        patterns = []
+        for sub in prop["allOf"]:
+            resolved, sub_patterns = resolve_property(sub, schema)
+            merged.update(resolved)
+            patterns.extend(sub_patterns)
+        return merged, patterns
+    return prop, [prop["pattern"]] if "pattern" in prop else []
+
+
+def wilson_95(passed, total):
+    p = passed / total
+    z2 = WILSON_Z * WILSON_Z
+    denom = 1.0 + z2 / total
+    center = (p + z2 / (2.0 * total)) / denom
+    half = (WILSON_Z * math.sqrt((p * (1.0 - p) + z2 / (4.0 * total)) / total)) / denom
+    return max(0.0, center - half), min(1.0, center + half)
 
 
 def reject_constant(_value):
@@ -38,12 +69,14 @@ def validate_row(row, schema):
         raise ValueError("missing required field")
 
     for field, value in row.items():
-        rules = properties[field]
+        rules, patterns = resolve_property(properties[field], schema)
         if rules["type"] == "string":
             if (
                 not isinstance(value, str)
+                or "\n" in value
+                or "\r" in value
                 or not rules.get("minLength", 0) <= len(value) <= min(120, rules["maxLength"])
-                or not re.fullmatch(rules["pattern"], value)
+                or not all(re.fullmatch(pattern, value) for pattern in patterns)
                 or SECRET.search(value)
             ):
                 raise ValueError(f"{field} contains an invalid or sensitive string")
@@ -69,8 +102,19 @@ def validate_row(row, schema):
 
     if row["tasks_passed"] > row["tasks_total"]:
         raise ValueError("tasks_passed exceeds tasks_total")
+    expected_rate = Decimal(row["tasks_passed"]) / Decimal(row["tasks_total"])
+    if abs(Decimal(row["pass_rate"]) - expected_rate) > RATE_TOL:
+        raise ValueError("pass_rate does not match tasks_passed / tasks_total")
     if not row["wilson_low"] <= row["pass_rate"] <= row["wilson_high"]:
         raise ValueError("Wilson interval must contain the pass rate")
+    expected_low, expected_high = wilson_95(int(row["tasks_passed"]), int(row["tasks_total"]))
+    if (
+        abs(float(row["wilson_low"]) - expected_low) > WILSON_TOL
+        or abs(float(row["wilson_high"]) - expected_high) > WILSON_TOL
+    ):
+        raise ValueError("Wilson interval does not match the 95% Wilson score bounds")
+    if Decimal(row["pass_rate"]) + Decimal(row["false_success_rate"]) > Decimal("1") + RATE_TOL:
+        raise ValueError("pass_rate + false_success_rate cannot exceed 1")
 
 
 def validate_csv(path, schema):
@@ -86,7 +130,8 @@ def validate_csv(path, schema):
                     raise ValueError("wrong number of columns")
                 row = {}
                 for field, value in zip(header, values):
-                    if schema["properties"][field]["type"] != "string":
+                    rules, _ = resolve_property(schema["properties"][field], schema)
+                    if rules["type"] != "string":
                         try:
                             value = json.loads(value, parse_float=Decimal, parse_constant=reject_constant)
                         except (ValueError, InvalidOperation):

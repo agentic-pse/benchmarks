@@ -21,18 +21,26 @@
     "cost_usd",
     "published_at"
   ],
+  "$defs": {
+    "safe_identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$",
+      "not": {
+        "pattern": "([\\r\\n]|[Gg][Hh][PpOoUuSsRr]_|[Gg][Ii][Tt][Hh][Uu][Bb]_[Pp][Aa][Tt]_|[Ss][Kk][-_]|[Xx][Oo][Xx][BbAaPpRrSs]-|[Aa][Kk][Ii][Aa][0-9A-Za-z]{16})"
+      }
+    }
+  },
   "properties": {
     "run_id": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 120,
-      "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+      "$ref": "#/$defs/safe_identifier"
     },
     "suite": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 120,
-      "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+      "allOf": [
+        { "$ref": "#/$defs/safe_identifier" },
+        { "pattern": "^(core|headline|solver|thermo|flowsheet|visual|sources|example)(-[a-z0-9]+)*$" }
+      ]
     },
     "plugin_commit": {
       "type": "string",
@@ -45,22 +53,13 @@
       "pattern": "^[a-f0-9]{64}$"
     },
     "model": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 120,
-      "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+      "$ref": "#/$defs/safe_identifier"
     },
     "effort": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 120,
-      "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+      "$ref": "#/$defs/safe_identifier"
     },
     "arm": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 120,
-      "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+      "$ref": "#/$defs/safe_identifier"
     },
     "tasks_total": {
       "type": "integer",
