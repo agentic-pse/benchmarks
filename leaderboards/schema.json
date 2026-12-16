@@ -39,7 +39,7 @@
     "suite": {
       "allOf": [
         { "$ref": "#/$defs/safe_identifier" },
-        { "pattern": "^(core|headline|solver|thermo|flowsheet|visual|sources|example)(-[a-z0-9]+)*$" }
+        { "pattern": "^(core|headline|solver|thermo|flowsheet|visual|sources|example|idaes)(-[a-z0-9]+)*$" }
       ]
     },
     "plugin_commit": {
