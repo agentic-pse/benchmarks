@@ -97,8 +97,19 @@ class ValidateResultsTests(unittest.TestCase):
                 self.assert_invalid_in_both_formats("invalid or sensitive string")
 
     def test_unapproved_suite_name_rejected(self):
-        self.row["suite"] = "internal-private-suite"
-        self.assert_invalid_in_both_formats("invalid or sensitive string")
+        for suite in ("internal-private-suite", "idaes_bad", "idaes-Upper"):
+            with self.subTest(suite=suite):
+                self.write_csv(empty=True)
+                self.row["suite"] = suite
+                self.assert_invalid_in_both_formats("invalid or sensitive string")
+
+    def test_idaes_suite_names_accepted(self):
+        for suite in ("idaes", "idaes-convergence", "idaes-watertap-ro"):
+            with self.subTest(suite=suite):
+                self.row["suite"] = suite
+                self.write_csv()
+                self.write_json([self.row])
+                validate_leaderboards(self.directory)
 
     def test_contradictory_metrics_rejected(self):
         self.row["tasks_passed"] = 4
